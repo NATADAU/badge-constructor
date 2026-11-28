@@ -83,7 +83,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
  .workspace-grid{grid-template-columns:minmax(200px,.8fr) minmax(350px,1.5fr)}
  .paper-panel{grid-column:1/-1;display:grid;grid-template-columns:minmax(180px,1fr) minmax(230px,360px);gap:8px 18px}
  .paper-panel .paper-title,.paper-panel .sheet-head,.paper-panel #sheetInfo{grid-column:1}
- .paper-panel .sheet-preview{grid-column:2;grid-row:1/5;margin:0 auto}
+ .paper-panel .sheet-view{grid-column:2;grid-row:1/5}.paper-panel .sheet-preview{margin:0 auto}
  .paper-panel>.small.note{grid-column:1}
 }
 @media (max-width:700px){
@@ -107,6 +107,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .open-project-button{background:#f6fafb;border:1px solid #8ba8ac;cursor:pointer;margin:0;font-weight:500}
 .open-project-button:hover{background:#e3f4f2}
 #sheetToggle{background:#fff8eb;border:1px solid #dac9a3;font-size:12px;padding:9px;margin:0 0 4px}
+.sheet-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px auto}.sheet-nav[hidden]{display:none}.sheet-nav button{width:44px;min-height:44px;padding:6px;font-size:20px}.sheet-nav span{white-space:nowrap;font-size:13px}
 </style></head>
 <body><main class="wrap workspace">
 <header class="topbar"><div><h1>Конструктор значков</h1><p class="note small">Подготовка круглых значков к печати</p></div><div class="size-toolbar"><label for="size">Тип заготовки</label><select id="size">
@@ -155,7 +156,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 <button id="download" type="button" disabled>Скачать PDF А4</button></div>
 <p class="small note" id="sheetInfo">Загрузи несколько рисунков. Все макеты будут одного диаметра.</p>
-<canvas id="sheet" class="sheet-preview" width="560" height="792" aria-label="Предварительный просмотр листа А4"></canvas>
+<div class="sheet-view"><canvas id="sheet" class="sheet-preview" width="560" height="792" aria-label="Предварительный просмотр листа А4"></canvas><div id="sheetNav" class="sheet-nav" hidden><button type="button" id="sheetPrev" aria-label="Предыдущий лист">←</button><span id="sheetPage" aria-live="polite"></span><button type="button" id="sheetNext" aria-label="Следующий лист">→</button></div></div>
 <p class="small note">Печатай PDF в масштабе 100% («Фактический размер»). Все рисунки имеют общий выбранный диаметр. Контур бумажного круга печатается; цветные служебные окружности — нет.</p>
 </section>
 </div></main>
@@ -388,13 +389,21 @@ function renderSheet(c,canvas,pageIndex){const p=plan(),mm=canvas.width/210,all=
   c.textAlign='left';c.textBaseline='alphabetic';c.fillText(sheetCaption(),p.margin*mm,289*mm);
   c.restore();
 }
+let sheetPageIndex=0;
 function updateSheet(){
   const p=plan();el('download').disabled=!copies();
   el('sheetInfo').textContent=state.items.length?
  ('Макетов: '+state.items.length+'; всего значков: '+copies()+'; на одном А4: до '+p.perPage+'; листов: '+p.pages+'. Бумажный диаметр: '+p.d+' мм.')
  :'Загрузи рисунки для раскладки.';
-  renderSheet(sheetCtx,sheet,0);
+  sheetPageIndex=Math.max(0,Math.min(sheetPageIndex,p.pages-1));
+  el("sheetNav").hidden=p.pages<=1;
+  el("sheetPage").textContent="Лист "+(sheetPageIndex+1)+" из "+p.pages;
+  el("sheetPrev").disabled=sheetPageIndex===0;
+  el("sheetNext").disabled=sheetPageIndex>=p.pages-1;
+  renderSheet(sheetCtx,sheet,sheetPageIndex);
 }
+el("sheetPrev").addEventListener("click",()=>{sheetPageIndex--;updateSheet()});
+el("sheetNext").addEventListener("click",()=>{sheetPageIndex++;updateSheet()});
 el('copies').addEventListener('change',e=>{const i=active();if(!i)return;i.copies=clampCopies(e.target.value);e.target.value=String(i.copies);renderDesigns();updateSheetToggle();updateSheet()});
 el('copies').addEventListener('input',e=>{const i=active();if(!i||!e.target.value)return;i.copies=clampCopies(e.target.value);renderDesigns();updateSheetToggle();updateSheet()});
 function updateSheetToggle(){
