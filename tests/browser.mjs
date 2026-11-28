@@ -42,6 +42,14 @@ try{
  await page.locator('#zoom').evaluate(el=>{el.value='135';el.dispatchEvent(new Event('input',{bubbles:true}))});
  await page.locator('#faceFill').selectOption('color');
  await page.locator('#fillColor').evaluate(el=>{el.value='#123456';el.dispatchEvent(new Event('input',{bubbles:true}))});
+ // The bent edge must use the selected color in both editor and sheet.
+ const edgePixel=await page.locator('#preview').evaluate(c=>Array.from(c.getContext('2d').getImageData(590,350,1,1).data));
+ assert.deepEqual(edgePixel,[18,52,86,255]);
+ // Test the actual second circle at an interior point of its bent edge.
+ const printedEdge=await page.locator('#sheet').evaluate(c=>{
+  const mm=c.width/210;return Array.from(c.getContext('2d').getImageData(Math.round((10+48.5+3+24.25+21)*mm),Math.round((10+24.25)*mm),1,1).data);
+ });
+ assert.deepEqual(printedEdge,[18,52,86,255]);
  await page.locator('#copies').fill('3');
  await page.locator('#copies').dispatchEvent('change');
  assert.match(await page.locator('#sheetInfo').innerText(),/всего значков: 4/);
@@ -96,6 +104,26 @@ try{
  assert.equal(pdf.subarray(0,8).toString(),'%PDF-1.4');
  assert.match(pdf.toString('latin1'),/\/MediaBox \[0 0 595\.27559 841\.88976\]/);
  assert.match(pdf.toString('latin1'),/\/Count 1\b/);
+ // Preview pagination: navigate, then shrink to one page.
+ await page.locator('#copies').fill('40');
+ await page.locator('#copies').dispatchEvent('change');
+ assert.equal(await page.locator('#sheetNav').isVisible(),true);
+ assert.equal(await page.locator('#sheetPrev').isDisabled(),true);
+ const firstPreview=await page.locator('#sheet').evaluate(c=>c.toDataURL());
+ await page.locator('#sheetNext').click();
+ assert.match(await page.locator('#sheetPage').innerText(),/Лист 2 из/);
+ assert.notEqual(await page.locator('#sheet').evaluate(c=>c.toDataURL()),firstPreview);
+ await page.locator('#sheetPrev').click();
+ assert.equal(await page.locator('#sheet').evaluate(c=>c.toDataURL()),firstPreview);
+ await page.locator('#sheetNext').click();
+ downloadPromise=page.waitForEvent('download');
+ await page.locator('#download').click();
+ const multiPdf=readFileSync(await (await downloadPromise).path());
+ assert.match(multiPdf.toString('latin1'),/\/Count 3\b/);
+ await page.locator('#copies').fill('3');
+ await page.locator('#copies').dispatchEvent('change');
+ assert.equal(await page.locator('#sheetNav').isVisible(),false);
+ assert.equal(await page.locator('#sheetPrev').isDisabled(),true);
  // Regression: a 33 mm A4 sheet holds 35 DIFFERENT pictures, not just copies.
  await page.locator('#size').selectOption('plastic');
  await page.locator('#copies').fill('1');
@@ -110,7 +138,7 @@ try{
  downloadPromise=page.waitForEvent('download');
  await page.locator('#download').click();
  const fullSheet=readFileSync(await (await downloadPromise).path());
- assert.match(fullSheet.toString('latin1'),/\\/Count 1\\b/);
+ assert.match(fullSheet.toString('latin1'),/\/Count 1\b/);
  console.log('BROWSER PASS: 35 different 33 mm designs fill one A4 sheet');
  assert.equal(external.length,0,'No outside network requests: '+external.join(', '));
  assert.deepEqual(errors,[],'Page errors: '+errors.join('; '));

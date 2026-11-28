@@ -83,7 +83,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
  .workspace-grid{grid-template-columns:minmax(200px,.8fr) minmax(350px,1.5fr)}
  .paper-panel{grid-column:1/-1;display:grid;grid-template-columns:minmax(180px,1fr) minmax(230px,360px);gap:8px 18px}
  .paper-panel .paper-title,.paper-panel .sheet-head,.paper-panel #sheetInfo{grid-column:1}
- .paper-panel .sheet-preview{grid-column:2;grid-row:1/5;margin:0 auto}
+ .paper-panel .sheet-view{grid-column:2;grid-row:1/5}.paper-panel .sheet-preview{margin:0 auto}
  .paper-panel>.small.note{grid-column:1}
 }
 @media (max-width:700px){
@@ -107,6 +107,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .open-project-button{background:#f6fafb;border:1px solid #8ba8ac;cursor:pointer;margin:0;font-weight:500}
 .open-project-button:hover{background:#e3f4f2}
 #sheetToggle{background:#fff8eb;border:1px solid #dac9a3;font-size:12px;padding:9px;margin:0 0 4px}
+.sheet-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px auto}.sheet-nav[hidden]{display:none}.sheet-nav button{width:44px;min-height:44px;padding:6px;font-size:20px}.sheet-nav span{white-space:nowrap;font-size:13px}
 </style></head>
 <body><main class="wrap workspace">
 <header class="topbar"><div><h1>Конструктор значков</h1><p class="note small">Подготовка круглых значков к печати</p></div><div class="size-toolbar"><label for="size">Тип заготовки</label><select id="size">
@@ -131,15 +132,15 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div class="legend"><span style="--c:#364b56">Бумажный круг</span><span style="--c:#188e91">Лицевая часть</span><span style="--c:#d57b33">Безопасная зона</span></div>
 <p class="small note">Служебные линии нужны только для редактора. Размеры бумажных кругов проверены печатью и примеркой; изготовление на прессе ещё предстоит проверить.</p>
 <div class="editor-tools"><label for="zoom">Масштаб рисунка <output class="value" id="zoomText">100%</output></label><input id="zoom" type="range" min="50" max="300" step="5" value="100">
-<label for="faceFill">Свободные края вокруг рисунка</label>
+<label for="faceFill">Фон бумажного круга</label>
 <select id="faceFill">
 <option value="none">Без заполнения</option>
-<option value="blur">Размытое продолжение + плавные края</option>
+<option value="blur">Размытый фон</option>
 <option value="color">Однотонный фон</option>
 </select>
 <div id="fillColorRow" hidden><label for="fillColor">Цвет фона</label><input id="fillColor" type="color" value="#d8e5e7"></div>
 <p class="small note">Уменьши рисунок и сравни варианты. Плавные края помогают скрыть прямоугольную границу; белые участки внутри самого файла не удаляются.</p>
-<label class="switch-row"><input type="checkbox" id="blur" checked> Размытая подложка на загибе</label>
+
 <label class="switch-row"><input type="checkbox" id="grid"> Сетка и направляющие (как в Figma)</label>
 <p class="small note">Перетаскивай рисунок пальцем или мышью. Для точной подгонки используй стрелки (также на клавиатуре).</p>
 <div class="nudge" role="group" aria-label="Точное перемещение рисунка">
@@ -155,7 +156,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 <button id="download" type="button" disabled>Скачать PDF А4</button></div>
 <p class="small note" id="sheetInfo">Загрузи несколько рисунков. Все макеты будут одного диаметра.</p>
-<canvas id="sheet" class="sheet-preview" width="560" height="792" aria-label="Предварительный просмотр листа А4"></canvas>
+<div class="sheet-view"><canvas id="sheet" class="sheet-preview" width="560" height="792" aria-label="Предварительный просмотр листа А4"></canvas><div id="sheetNav" class="sheet-nav" hidden><button type="button" id="sheetPrev" aria-label="Предыдущий лист">←</button><span id="sheetPage" aria-live="polite"></span><button type="button" id="sheetNext" aria-label="Следующий лист">→</button></div></div>
 <p class="small note">Печатай PDF в масштабе 100% («Фактический размер»). Все рисунки имеют общий выбранный диаметр. Контур бумажного круга печатается; цветные служебные окружности — нет.</p>
 </section>
 </div></main>
@@ -199,7 +200,7 @@ function selectDesign(id){
  const i=active();if(!i){updateSheetToggle();return}
  Object.assign(state,{image:i.image,zoom:i.zoom,x:i.x,y:i.y,blur:i.blur,faceFill:i.faceFill,fillColor:i.fillColor,url:i.url});
  el('zoom').value=String(Math.round(i.zoom*100));el('zoomText').textContent=Math.round(i.zoom*100)+'%';
- el('blur').checked=i.blur;el('faceFill').value=i.faceFill;el('fillColor').value=i.fillColor;el('fillColorRow').hidden=i.faceFill!=='color';el('copies').value=i.copies;updateSheetToggle();
+ el('faceFill').value=i.faceFill;el('fillColor').value=i.fillColor;el('fillColorRow').hidden=i.faceFill!=='color';el('copies').value=i.copies;updateSheetToggle();
  renderDesigns();draw();
 }
 function renderDesigns(){
@@ -285,24 +286,17 @@ function paintBadge(c,x,y,r,item,outline=false){
    c.save();if(blur)c.filter='blur('+blur+'px)';
    c.drawImage(img,x-w/2+dx,y-h/2+dy,w,h);c.restore();
   }
-  // Metal-only underlay remains independent of the visible-face fill.
-  if(state.type!=='plastic' && item.blur)image(r*1.3,1.6,0,0,r*.055);
-  c.save();c.beginPath();c.arc(x,y,face,0,Math.PI*2);c.clip();
+  // Background covers the entire paper circle, including the bent edge.
   if(item.faceFill==='color'){
-   c.fillStyle=item.fillColor;c.fillRect(x-face,y-face,2*face,2*face);
+   c.fillStyle=item.fillColor;c.fillRect(x-r,y-r,2*r,2*r);
   }else if(item.faceFill==='blur'){
-   image(face*1.35,1.65,0,0,face*.07);
-  }else if(state.type!=='plastic' && item.blur){
-   // The face is white in "no fill" mode, regardless of the bent edge.
-   c.fillStyle='#fff';c.fillRect(x-face,y-face,2*face,2*face);
+   image(r*1.35,1.65,0,0,r*.07);
   }
+  c.save();c.beginPath();c.arc(x,y,face,0,Math.PI*2);c.clip();
   const dx=item.x*r/maxRadius,dy=item.y*r/maxRadius;
   image(face,item.zoom,dx,dy,0,item.faceFill!=='none');
   c.restore();
-  // With bend fill disabled, keep the natural edge behavior from the prior editor.
-  if(state.type!=='plastic' && !item.blur && item.faceFill==='none'){
-   // Already drawn on white: paper outside the visible face remains unprinted.
-  }
+
  }
  c.restore();
  if(outline){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.strokeStyle='#555';c.lineWidth=Math.max(.7,r*.004);c.stroke()}
@@ -310,7 +304,7 @@ function paintBadge(c,x,y,r,item,outline=false){
 function draw(){
  saveActive();ctx.clearRect(0,0,700,700);
  const g=geometry();
- if(state.image)paintBadge(ctx,center,center,g.paper,state);
+ if(state.image)paintBadge(ctx,center,center,g.paper,active()||state);
  else{circle(g.paper,'#fff','#364b56');circle(g.face,'#e5eded');ctx.fillStyle='#697d83';ctx.textAlign='center';ctx.font='20px system-ui';ctx.fillText('Ваш рисунок',center,center)}
  circle(g.paper,null,'#364b56');circle(g.face,null,'#188e91',[8,5]);circle(g.safe,null,'#d57b33',[3,6]);
  if(state.grid)drawGrid(g);
@@ -319,8 +313,7 @@ function draw(){
 el('size').addEventListener('change',e=>{state.type=e.target.value;state.x=state.y=0;draw()});
 el('zoom').addEventListener('input',e=>{state.zoom=Number(e.target.value)/100;el('zoomText').textContent=e.target.value+'%';draw()});
 el('reset').addEventListener('click',()=>{state.x=state.y=0;state.zoom=1;el('zoom').value=100;el('zoomText').textContent='100%';draw()});
-el('blur').addEventListener('change',e=>{state.blur=e.target.checked;draw()});
-el('faceFill').addEventListener('change',e=>{state.faceFill=e.target.value;el('fillColorRow').hidden=state.faceFill!=='color';draw()});
+el('faceFill').addEventListener('change',e=>{state.faceFill=e.target.value;state.blur=state.faceFill==='blur';el('fillColorRow').hidden=state.faceFill!=='color';draw()});
 el('fillColor').addEventListener('input',e=>{state.fillColor=e.target.value;draw()});
 el('grid').addEventListener('change',e=>{state.grid=e.target.checked;draw()});
 function nudge(direction,large=false){
@@ -352,7 +345,7 @@ el('file').addEventListener('change',async e=>{
    await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url});
    if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>MAX_IMAGE_PIXELS)throw Error('Слишком большое изображение (свыше 16 млн пикселей)');
    if(totalPixels(state.items)+img.naturalWidth*img.naturalHeight>MAX_TOTAL_PIXELS)throw Error('Превышен общий лимит памяти изображений');
-   const item={id:nextId++,name:file.name,image:img,url,zoom:1,x:0,y:0,blur:true,faceFill:"none",fillColor:"#d8e5e7",copies:1};
+   const item={id:nextId++,name:file.name,image:img,url,zoom:1,x:0,y:0,blur:state.type!=='plastic',faceFill:state.type==='plastic'?"none":"blur",fillColor:"#d8e5e7",copies:1};
    item.feathered=featherImage(img);state.items.push(item);lastId=item.id;added++;
   }catch(err){img.removeAttribute('src');URL.revokeObjectURL(url);rejected++;reason=err.message}
  }
@@ -388,13 +381,21 @@ function renderSheet(c,canvas,pageIndex){const p=plan(),mm=canvas.width/210,all=
   c.textAlign='left';c.textBaseline='alphabetic';c.fillText(sheetCaption(),p.margin*mm,289*mm);
   c.restore();
 }
+let sheetPageIndex=0;
 function updateSheet(){
   const p=plan();el('download').disabled=!copies();
   el('sheetInfo').textContent=state.items.length?
  ('Макетов: '+state.items.length+'; всего значков: '+copies()+'; на одном А4: до '+p.perPage+'; листов: '+p.pages+'. Бумажный диаметр: '+p.d+' мм.')
  :'Загрузи рисунки для раскладки.';
-  renderSheet(sheetCtx,sheet,0);
+  sheetPageIndex=Math.max(0,Math.min(sheetPageIndex,p.pages-1));
+  el("sheetNav").hidden=p.pages<=1;
+  el("sheetPage").textContent="Лист "+(sheetPageIndex+1)+" из "+p.pages;
+  el("sheetPrev").disabled=sheetPageIndex===0;
+  el("sheetNext").disabled=sheetPageIndex>=p.pages-1;
+  renderSheet(sheetCtx,sheet,sheetPageIndex);
 }
+el("sheetPrev").addEventListener("click",()=>{sheetPageIndex--;updateSheet()});
+el("sheetNext").addEventListener("click",()=>{sheetPageIndex++;updateSheet()});
 el('copies').addEventListener('change',e=>{const i=active();if(!i)return;i.copies=clampCopies(e.target.value);e.target.value=String(i.copies);renderDesigns();updateSheetToggle();updateSheet()});
 el('copies').addEventListener('input',e=>{const i=active();if(!i||!e.target.value)return;i.copies=clampCopies(e.target.value);renderDesigns();updateSheetToggle();updateSheet()});
 function updateSheetToggle(){
@@ -484,7 +485,7 @@ async function openProject(file){
    const image=await loadImage(record.image);
    if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>MAX_IMAGE_PIXELS||totalPixels(loaded)+image.naturalWidth*image.naturalHeight>MAX_TOTAL_PIXELS){image.removeAttribute('src');throw Error('Превышен лимит размера изображений')}
    loaded.push({id:nextId++,name:record.name,image,url:record.image,
-    zoom:record.zoom,x:record.x,y:record.y,blur:record.blur,faceFill:record.faceFill,
+    zoom:record.zoom,x:record.x,y:record.y,blur:record.faceFill==='blur'||(data.type!=='plastic'&&record.faceFill==='none'&&record.blur),faceFill:data.type!=='plastic'&&record.faceFill==='none'&&record.blur?'blur':record.faceFill,
     fillColor:record.fillColor,copies:record.copies,feathered:featherImage(image)});
   }
   // Commit only after all files and settings have been validated and loaded.

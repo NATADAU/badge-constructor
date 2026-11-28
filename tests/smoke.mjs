@@ -9,7 +9,7 @@ for(const diameter of ['33','35','48.5','54']) assert.ok(script.includes('paper:
 for(const name of ['renderSheet','drawPrintedBadge','downloadPdf','pdfFromJpegs']) assert.ok(script.includes('function '+name),'function '+name);
 assert.match(html,/id="download"/);
 assert.match(html,/id="copies"/);
-assert.match(html,/id="blur"/);
+assert.doesNotMatch(html,/id="blur"/);
 assert.match(html,/id="grid"/);
 assert.match(script,/function drawGrid\(/);
 assert.match(script,/function nudge\(/);
@@ -53,6 +53,7 @@ for(const mode of ['none','blur','color'])assert.match(html,new RegExp('value="'
 assert.match(script,/function paintBadge\(/);
 assert.match(script,/paintBadge\(c,x,y,r,item,true\)/);
 assert.match(script,/faceFill:state\.faceFill/);
+assert.match(script,/c\.fillRect\(x-r,y-r,2\*r,2\*r\)/);
 console.log('OK: selectable face fills and print-preview shared renderer');
 
 assert.match(script,/function featherImage\(/);
