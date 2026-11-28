@@ -96,6 +96,26 @@ try{
  assert.equal(pdf.subarray(0,8).toString(),'%PDF-1.4');
  assert.match(pdf.toString('latin1'),/\/MediaBox \[0 0 595\.27559 841\.88976\]/);
  assert.match(pdf.toString('latin1'),/\/Count 1\b/);
+ // Preview pagination: navigate, then shrink to one page.
+ await page.locator('#copies').fill('40');
+ await page.locator('#copies').dispatchEvent('change');
+ assert.equal(await page.locator('#sheetNav').isVisible(),true);
+ assert.equal(await page.locator('#sheetPrev').isDisabled(),true);
+ const firstPreview=await page.locator('#sheet').evaluate(c=>c.toDataURL());
+ await page.locator('#sheetNext').click();
+ assert.match(await page.locator('#sheetPage').innerText(),/Лист 2 из/);
+ assert.notEqual(await page.locator('#sheet').evaluate(c=>c.toDataURL()),firstPreview);
+ await page.locator('#sheetPrev').click();
+ assert.equal(await page.locator('#sheet').evaluate(c=>c.toDataURL()),firstPreview);
+ await page.locator('#sheetNext').click();
+ downloadPromise=page.waitForEvent('download');
+ await page.locator('#download').click();
+ const multiPdf=readFileSync(await (await downloadPromise).path());
+ assert.match(multiPdf.toString('latin1'),/\/Count 3\b/);
+ await page.locator('#copies').fill('3');
+ await page.locator('#copies').dispatchEvent('change');
+ assert.equal(await page.locator('#sheetNav').isVisible(),false);
+ assert.equal(await page.locator('#sheetPrev').isDisabled(),true);
  // Regression: a 33 mm A4 sheet holds 35 DIFFERENT pictures, not just copies.
  await page.locator('#size').selectOption('plastic');
  await page.locator('#copies').fill('1');
@@ -110,7 +130,7 @@ try{
  downloadPromise=page.waitForEvent('download');
  await page.locator('#download').click();
  const fullSheet=readFileSync(await (await downloadPromise).path());
- assert.match(fullSheet.toString('latin1'),/\\/Count 1\\b/);
+ assert.match(fullSheet.toString('latin1'),/\/Count 1\b/);
  console.log('BROWSER PASS: 35 different 33 mm designs fill one A4 sheet');
  assert.equal(external.length,0,'No outside network requests: '+external.join(', '));
  assert.deepEqual(errors,[],'Page errors: '+errors.join('; '));
