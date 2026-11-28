@@ -42,6 +42,14 @@ try{
  await page.locator('#zoom').evaluate(el=>{el.value='135';el.dispatchEvent(new Event('input',{bubbles:true}))});
  await page.locator('#faceFill').selectOption('color');
  await page.locator('#fillColor').evaluate(el=>{el.value='#123456';el.dispatchEvent(new Event('input',{bubbles:true}))});
+ // The bent edge must use the selected color in both editor and sheet.
+ const edgePixel=await page.locator('#preview').evaluate(c=>Array.from(c.getContext('2d').getImageData(590,350,1,1).data));
+ assert.deepEqual(edgePixel,[18,52,86,255]);
+ // Test the actual second circle at an interior point of its bent edge.
+ const printedEdge=await page.locator('#sheet').evaluate(c=>{
+  const mm=c.width/210;return Array.from(c.getContext('2d').getImageData(Math.round((10+48.5+3+24.25+21)*mm),Math.round((10+24.25)*mm),1,1).data);
+ });
+ assert.deepEqual(printedEdge,[18,52,86,255]);
  await page.locator('#copies').fill('3');
  await page.locator('#copies').dispatchEvent('change');
  assert.match(await page.locator('#sheetInfo').innerText(),/всего значков: 4/);
