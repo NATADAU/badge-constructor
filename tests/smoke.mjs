@@ -5,7 +5,7 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const script=html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
 assert.ok(script,'script exists');
 new vm.Script(script);
-for(const diameter of ['33','35','48.5','54']) assert.ok(script.includes('paper:'+diameter),'paper size '+diameter);
+for(const diameter of ['33','35','48.5','54','66','86']) assert.ok(script.includes('paper:'+diameter),'paper size '+diameter);
 for(const name of ['renderSheet','drawPrintedBadge','downloadPdf','pdfFromJpegs']) assert.ok(script.includes('function '+name),'function '+name);
 assert.match(html,/id="download"/);
 assert.match(html,/id="copies"/);
@@ -126,3 +126,6 @@ assert.equal(sig.imageSignature(new Uint8Array([60,115,118,103,62])),null);
 assert.equal(sig.projectImageSignature('data:image/png;base64,'+Buffer.from(png).toString('base64')),'image/png');
 assert.equal(sig.projectImageSignature('data:image/png;base64,'+Buffer.from(jpeg).toString('base64')),'image/jpeg');
 console.log('OK: signatures, CSP, resource budgets, and failed-import rollback');
+
+assert.match(script,/boss56:\{paper:66,face:56\}/);
+assert.match(script,/vektor75:\{paper:86,face:75\}/);
