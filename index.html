@@ -364,7 +364,7 @@ cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 function clampCopies(n){return Math.max(0,Math.min(200,Math.trunc(Number(n)||0)))}
 function copies(){return state.items.reduce((sum,item)=>sum+item.copies,0)}
 function slots(){const result=[];for(const item of state.items)for(let n=0;n<item.copies;n++)result.push(item);return result}
-function plan(){const d=presets[state.type].paper,margin=10,gap=3;const cols=Math.floor((210-2*margin+gap)/(d+gap));const rows=Math.floor((297-2*margin+gap)/(d+gap));return {d,margin,gap,cols,rows,perPage:cols*rows,pages:Math.ceil(copies()/(cols*rows))}}
+function plan(){const d=presets[state.type].paper,margin=10,gap=3,marginX=state.type==='boss56'?3:margin;const cols=Math.floor((210-2*marginX+gap)/(d+gap));const rows=Math.floor((297-2*margin+gap)/(d+gap));return {d,margin,marginX,gap,cols,rows,perPage:cols*rows,pages:Math.ceil(copies()/(cols*rows))}}
 function drawPrintedBadge(c,x,y,r,item){paintBadge(c,x,y,r,item,true)}
 function sheetCaption(){
  const p=presets[state.type],n=v=>String(v).replace('.',',');
@@ -375,7 +375,7 @@ function sheetCaption(){
 function renderSheet(c,canvas,pageIndex){const p=plan(),mm=canvas.width/210,all=slots(),total=all.length;c.fillStyle='#fff';c.fillRect(0,0,canvas.width,canvas.height);
   for(let i=0;i<p.perPage;i++){const n=pageIndex*p.perPage+i;if(n>=total)break;
     const col=i%p.cols,row=Math.floor(i/p.cols);
-    const x=(p.margin+p.d/2+col*(p.d+p.gap))*mm,y=(p.margin+p.d/2+row*(p.d+p.gap))*mm;
+    const x=(p.marginX+p.d/2+col*(p.d+p.gap))*mm,y=(p.margin+p.d/2+row*(p.d+p.gap))*mm;
     drawPrintedBadge(c,x,y,p.d/2*mm,all[n]);
   }
   // Footer remains outside every cut circle, on each exported PDF page.
