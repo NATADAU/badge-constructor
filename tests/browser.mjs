@@ -125,7 +125,7 @@ try{
  assert.equal(await page.locator('#sheetNav').isVisible(),false);
  assert.equal(await page.locator('#sheetPrev').isDisabled(),true);
  // New provisional sizes: capacity, footer and PDF download.
- for(const [type,diameter,capacity] of [['boss56',66,8],['vektor75',86,6]]){
+ for(const [type,diameter,capacity] of [['boss56',66,12],['vektor75',86,6]]){
   await page.locator('#size').selectOption(type);
   const info=await page.locator('#sheetInfo').innerText();
   assert.ok(info.includes('до '+capacity+';'));
