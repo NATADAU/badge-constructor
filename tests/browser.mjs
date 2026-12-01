@@ -124,6 +124,17 @@ try{
  await page.locator('#copies').dispatchEvent('change');
  assert.equal(await page.locator('#sheetNav').isVisible(),false);
  assert.equal(await page.locator('#sheetPrev').isDisabled(),true);
+ // New provisional sizes: capacity, footer and PDF download.
+ for(const [type,diameter,capacity] of [['boss56',66,12],['vektor75',86,6]]){
+  await page.locator('#size').selectOption(type);
+  const info=await page.locator('#sheetInfo').innerText();
+  assert.ok(info.includes('до '+capacity+';'));
+  assert.ok(info.includes('Бумажный диаметр: '+diameter+' мм'));
+  downloadPromise=page.waitForEvent('download');
+  await page.locator('#download').click();
+  const testPdf=readFileSync(await (await downloadPromise).path());
+  assert.match(testPdf.toString('latin1'),/\/MediaBox \[0 0 595\.27559 841\.88976\]/);
+ }
  // Regression: a 33 mm A4 sheet holds 35 DIFFERENT pictures, not just copies.
  await page.locator('#size').selectOption('plastic');
  await page.locator('#copies').fill('1');
