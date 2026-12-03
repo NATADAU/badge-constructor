@@ -127,6 +127,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 }
 @media(min-width:701px) and (max-width:1030px){.editor-live:has(#textTools[open]){grid-template-columns:minmax(0,1fr) minmax(155px,.85fr)}}
 #showTextTools{background:#168c86;color:#fff;border-color:#168c86;font-weight:650;margin-bottom:10px}#textTools:not([open]){display:none}
+#preview{touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}.editor-live .canvas-wrap{overscroll-behavior:contain}#sheet{touch-action:pan-y}
 </style></head>
 <body><main class="wrap workspace">
 <header class="topbar"><div><h1>Конструктор значков</h1><p class="note small">Подготовка круглых значков к печати</p></div><div class="size-toolbar"><label for="size">Тип заготовки</label><select id="size">
@@ -437,10 +438,15 @@ el('file').addEventListener('change',async e=>{
  el('status').textContent='Добавлено рисунков: '+added+(rejected?'. Пропущено: '+rejected+'. Причина: '+reason:'')+'.';
 });
 function point(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}}
-cv.addEventListener('pointerdown',e=>{if(!state.image)return;const p=point(e);const t=textItem();pointer={id:e.pointerId,x:p.x,y:p.y,oldX:t?t.x:state.x,oldY:t?t.y:state.y,text:t};cv.setPointerCapture(e.pointerId);cv.classList.add('dragging')});
-cv.addEventListener('pointermove',e=>{if(!pointer||e.pointerId!==pointer.id)return;const p=point(e);if(pointer.text){const face=geometry().face;pointer.text.x=Math.max(-3,Math.min(3,pointer.oldX+(p.x-pointer.x)/face));pointer.text.y=Math.max(-3,Math.min(3,pointer.oldY+(p.y-pointer.y)/face))}else{state.x=pointer.oldX+p.x-pointer.x;state.y=pointer.oldY+p.y-pointer.y}draw()});
-function end(e){if(pointer&&e.pointerId===pointer.id){pointer=null;cv.classList.remove('dragging')}}
-cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+function dragStart(id,p){if(!state.image||pointer)return false;const t=textItem();pointer={id,x:p.x,y:p.y,oldX:t?t.x:state.x,oldY:t?t.y:state.y,text:t};cv.classList.add('dragging');return true}
+function dragMove(id,p){if(!pointer||id!==pointer.id)return; if(pointer.text){const face=geometry().face;pointer.text.x=Math.max(-3,Math.min(3,pointer.oldX+(p.x-pointer.x)/face));pointer.text.y=Math.max(-3,Math.min(3,pointer.oldY+(p.y-pointer.y)/face))}else{state.x=pointer.oldX+p.x-pointer.x;state.y=pointer.oldY+p.y-pointer.y}draw()}
+function dragEnd(id){if(pointer&&id===pointer.id){pointer=null;cv.classList.remove('dragging')}}
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0)return;if(dragStart(e.pointerId,point(e))){e.preventDefault();cv.setPointerCapture(e.pointerId)}});
+cv.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&pointer?.id===e.pointerId){e.preventDefault();dragMove(e.pointerId,point(e))}});
+for(const name of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(name,e=>{if(e.pointerType!=='touch')dragEnd(e.pointerId)});
+cv.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();if(e.touches.length===1){const t=e.changedTouches[0];dragStart('touch-'+t.identifier,point(t))}},{passive:false});
+cv.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault();for(const t of e.changedTouches)dragMove('touch-'+t.identifier,point(t))},{passive:false});
+for(const name of ['touchend','touchcancel'])cv.addEventListener(name,e=>{if(e.cancelable)e.preventDefault();for(const t of e.changedTouches)dragEnd('touch-'+t.identifier)},{passive:false});
 function clampCopies(n){return Math.max(0,Math.min(200,Math.trunc(Number(n)||0)))}
 function copies(){return state.items.reduce((sum,item)=>sum+item.copies,0)}
 function slots(){const result=[];for(const item of state.items)for(let n=0;n<item.copies;n++)result.push(item);return result}
