@@ -109,6 +109,23 @@ button:disabled{opacity:.5;cursor:not-allowed}
 #sheetToggle{background:#fff8eb;border:1px solid #dac9a3;font-size:12px;padding:9px;margin:0 0 4px}
 .sheet-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px auto}.sheet-nav[hidden]{display:none}.sheet-nav button{width:44px;min-height:44px;padding:6px;font-size:20px}.sheet-nav span{white-space:nowrap;font-size:13px}
 #textTools{margin-top:14px;border:1px solid #d9e2e5;border-radius:9px;padding:10px}#textTools summary{cursor:pointer;font-weight:650}#textTools input:not([type=range]),#textTools select{width:100%;font:inherit;margin:4px 0 9px;padding:6px}#textTools button{margin:4px 0}#textTools label{margin:5px 0}#textTools [hidden]{display:none}#textTools .text-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* Keep text controls and live preview together, including on narrow screens. */
+.editor-live{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start}
+.editor-live:has(#textTools[open]){grid-template-columns:minmax(0,1fr) minmax(180px,.8fr)}
+.editor-live #textTools{margin:0;min-width:0}
+.editor-live #textTools[open]{max-height:min(72vh,540px);overflow-y:auto;overscroll-behavior:contain}
+.editor-live .canvas-wrap{position:sticky;top:8px}
+#textTools .small.note{font-size:11px;line-height:1.3;margin:5px 0}
+#textTools select,#textTools input:not([type=range]){margin:2px 0 5px;padding:5px}
+#textTools label{font-size:12px;margin:3px 0}
+#textTools button{padding:7px;font-size:12px}
+@media(max-width:700px){
+ .editor-live:has(#textTools[open]){grid-template-columns:minmax(0,1fr)}
+ .editor-live:has(#textTools[open]) .canvas-wrap{position:sticky;top:0;z-index:2;background:#eef4f5;padding:5px}
+ .editor-live:has(#textTools[open]) canvas{width:min(100%,28vh,260px)}
+ .editor-live #textTools[open]{max-height:48vh;overflow-y:auto}
+}
+@media(min-width:701px) and (max-width:1030px){.editor-live:has(#textTools[open]){grid-template-columns:minmax(0,1fr) minmax(155px,.85fr)}}
 </style></head>
 <body><main class="wrap workspace">
 <header class="topbar"><div><h1>Конструктор значков</h1><p class="note small">Подготовка круглых значков к печати</p></div><div class="size-toolbar"><label for="size">Тип заготовки</label><select id="size">
@@ -131,7 +148,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <p class="small note">Один файл проекта включает все картинки и настройки. Можно продолжить работу позже.</p>
 <p class="small note">Выбери рисунок из списка, чтобы редактировать его.</p><p class="status note" id="status" role="status">Загрузи один или несколько рисунков, чтобы начать.</p>
 </section>
-<section class="panel editor-panel"><h2>Редактор значка</h2><div class="canvas-wrap"><canvas id="preview" width="700" height="700" aria-label="Предварительный просмотр круглого значка"></canvas></div>
+<section class="panel editor-panel"><h2>Редактор значка</h2><div class="editor-live"><div class="canvas-wrap"><canvas id="preview" width="700" height="700" aria-label="Предварительный просмотр круглого значка"></canvas></div><details id="textTools"><summary>Текст на значке</summary><p class="small note">Добавь надпись и настрой её. Для перемещения выбери текст, затем перетащи его на макете. Чтобы двигать рисунок, выбери «Рисунок».</p><button id="addText" type="button">＋ Добавить текст</button><label for="textChoice">Что редактируем</label><select id="textChoice"><option value="-1">Рисунок</option></select><div id="textFields" hidden><label for="textValue">Надпись</label><input id="textValue" type="text" maxlength="160"><label for="textMode">Расположение</label><select id="textMode"><option value="line">Горизонтально</option><option value="arc">По дуге</option></select><label for="textFont">Шрифт</label><select id="textFont"><option value="plain">Простой</option><option value="round">Мягкий</option><option value="hand">Рукописный</option></select><div class="text-pair"><label>Цвет<input id="textColor" type="color"></label><label>Размер, мм<input id="textSize" type="number" min="1" max="15" step=".5"></label></div><label for="textAngle">Поворот / положение на дуге</label><input id="textAngle" type="range" min="-180" max="180" step="1"><div id="arcFields"><label for="textRadius">Изгиб дуги (меньше — сильнее)</label><input id="textRadius" type="range" min="15" max="200" step="1"><label for="textSide">Направление</label><select id="textSide"><option value="1">Верхняя дуга</option><option value="-1">Нижняя дуга</option></select></div><p class="small note" id="textWarning" aria-live="polite"></p><button id="removeText" type="button">Удалить надпись</button></div></details></div>
 <div class="legend"><span style="--c:#364b56">Бумажный круг</span><span style="--c:#188e91">Лицевая часть</span><span style="--c:#d57b33">Безопасная зона</span></div>
 <p class="small note">Служебные линии нужны только для редактора. Размеры бумажных кругов проверены печатью и примеркой; изготовление на прессе ещё предстоит проверить.</p>
 <div class="editor-tools"><label for="zoom">Масштаб рисунка <output class="value" id="zoomText">100%</output></label><input id="zoom" type="range" min="50" max="300" step="5" value="100">
@@ -154,7 +171,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </div>
 <p class="small note">Шаг стрелки — 0,2 мм; с Shift — 1 мм. Сетка и направляющие не печатаются.</p>
 <button id="reset" type="button">Вернуть рисунок в центр</button>
-</div><details id="textTools"><summary>Текст на значке</summary><p class="small note">Добавь надпись и настрой её. Для перемещения выбери текст, затем перетащи его на макете. Чтобы двигать рисунок, выбери «Рисунок».</p><button id="addText" type="button">＋ Добавить текст</button><label for="textChoice">Что редактируем</label><select id="textChoice"><option value="-1">Рисунок</option></select><div id="textFields" hidden><label for="textValue">Надпись</label><input id="textValue" type="text" maxlength="160"><label for="textMode">Расположение</label><select id="textMode"><option value="line">Горизонтально</option><option value="arc">По дуге</option></select><label for="textFont">Шрифт</label><select id="textFont"><option value="plain">Простой</option><option value="round">Мягкий</option><option value="hand">Рукописный</option></select><div class="text-pair"><label>Цвет<input id="textColor" type="color"></label><label>Размер, мм<input id="textSize" type="number" min="1" max="15" step=".5"></label></div><label for="textAngle">Поворот / положение на дуге</label><input id="textAngle" type="range" min="-180" max="180" step="1"><div id="arcFields"><label for="textRadius">Изгиб дуги (меньше — сильнее)</label><input id="textRadius" type="range" min="15" max="200" step="1"><label for="textSide">Направление</label><select id="textSide"><option value="1">Верхняя дуга</option><option value="-1">Нижняя дуга</option></select></div><p class="small note" id="textWarning" aria-live="polite"></p><button id="removeText" type="button">Удалить надпись</button></div></details></section>
+</div></section>
 <section class="panel paper-panel"><div class="paper-title"><h2>Лист А4</h2></div><div class="sheet-head">
 
 <button id="download" type="button" disabled>Скачать PDF А4</button></div>
