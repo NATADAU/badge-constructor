@@ -39,6 +39,21 @@ try{
  assert.match(await page.locator('#status').innerText(),/Добавлено рисунков: 2/);
  assert.equal(await page.locator('.design-row').count(),2);
  await page.locator('#size').selectOption('m37');
+ await page.locator('#file').setInputFiles({name:'metal.png',mimeType:'image/png',buffer:png});
+ await page.waitForFunction(()=>document.querySelectorAll('.design-row').length===3);
+ assert.equal(await page.locator('#faceFill').inputValue(),'none');
+ await page.locator('.design-row').last().locator('.remove').click();
+ await page.locator('#textTools summary').click();
+ const beforeText=await page.locator('#preview').evaluate(c=>c.toDataURL());
+ await page.locator('#addText').click();
+ await page.locator('#textValue').fill('Привет!');
+ assert.notEqual(await page.locator('#preview').evaluate(c=>c.toDataURL()),beforeText);
+ await page.locator('#addText').click();
+ await page.locator('#textValue').fill('Мечтай!');
+ await page.locator('#textMode').selectOption('arc');
+ await page.locator('#textFont').selectOption('round');
+ await page.locator('#textRadius').evaluate(el=>{el.value='120';el.dispatchEvent(new Event('input',{bubbles:true}))});
+ await page.locator('#textChoice').selectOption('-1');
  await page.locator('#zoom').evaluate(el=>{el.value='135';el.dispatchEvent(new Event('input',{bubbles:true}))});
  await page.locator('#faceFill').selectOption('color');
  await page.locator('#fillColor').evaluate(el=>{el.value='#123456';el.dispatchEvent(new Event('input',{bubbles:true}))});
@@ -73,6 +88,9 @@ try{
  assert.equal(project.items[project.selected].zoom,1.35);
  assert.equal(project.items[project.selected].faceFill,'color');
  assert.equal(project.items[project.selected].fillColor,'#123456');
+ assert.equal(project.items[project.selected].texts.length,2);
+ assert.equal(project.items[project.selected].texts[1].mode,'arc');
+ assert.equal(project.items[project.selected].texts[1].radius,120);
  assert.match(project.items[0].image,/^data:image\/png;base64,/);
  // Restored project can be opened and saved again.
  page.once('dialog',dialog=>dialog.accept());
@@ -80,6 +98,9 @@ try{
  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Проект открыт'));
  assert.equal(await page.locator('.design-row').count(),2);
  assert.equal(await page.locator('#zoom').inputValue(),'135');
+ await page.locator('#textChoice').selectOption('1');
+ assert.equal(await page.locator('#textValue').inputValue(),'Мечтай!');
+ await page.locator('#textChoice').selectOption('-1');
  assert.equal(await page.locator('#faceFill').inputValue(),'color');
  downloadPromise=page.waitForEvent('download');
  await page.locator('#saveProject').click();
