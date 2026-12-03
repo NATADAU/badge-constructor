@@ -57,7 +57,7 @@ assert.match(script,/c\.fillRect\(x-r,y-r,2\*r,2\*r\)/);
 console.log('OK: selectable face fills and print-preview shared renderer');
 
 assert.match(script,/function featherImage\(/);
-assert.match(script,/item\.feathered=featherImage\(img\)/);
+assert.match(script,/item\.feathered=featherImage\(item\.image\)/);
 assert.match(script,/img\.naturalWidth\|\|img\.width/);
 assert.match(script,/item\.faceFill!=='none'/);
 console.log('OK: feathered edges and image/canvas dimensions');
@@ -93,7 +93,7 @@ assert.match(script,/state\.items=loaded/);
 assert.match(script,/format:PROJECT_FORMAT,version:PROJECT_VERSION/);
 assert.match(script,/image:encoded/);
 const securitySandbox={Uint8Array,atob};
-const validate=vm.runInNewContext(script.slice(script.indexOf('// Resource limits'),script.indexOf('let nextId=1;'))+'\n'+script.slice(script.indexOf('function validateSavedItem'),script.indexOf('async function saveProject'))+';validateSavedItem',securitySandbox);
+const validate=vm.runInNewContext(script.slice(script.indexOf('// Resource limits'),script.indexOf('let nextId=1;'))+'\n'+script.slice(script.indexOf('const TEXT_FONTS='),script.indexOf('let selectedText='))+'\n'+script.slice(script.indexOf('function validateTexts('),script.indexOf('function geometry()'))+'\n'+script.slice(script.indexOf('function validateSavedItem'),script.indexOf('async function saveProject'))+';validateSavedItem',securitySandbox);
 const valid={name:'test.png',image:'data:image/png;base64,'+Buffer.from([137,80,78,71,13,10,26,10,0,0,0,0]).toString('base64'),zoom:1,x:0,y:0,copies:0,blur:true,faceFill:'none',fillColor:'#ffffff'};
 assert.doesNotThrow(()=>validate(valid));
 assert.throws(()=>validate({...valid,image:'https://host.example/a.png'}));
@@ -129,3 +129,10 @@ console.log('OK: signatures, CSP, resource budgets, and failed-import rollback')
 
 assert.match(script,/boss56:\{paper:66,face:56\}/);
 assert.match(script,/vektor75:\{paper:86,face:75\}/);
+
+assert.match(script,/blur:false,faceFill:"none"/);
+const t={value:'Привет',mode:'arc',font:'plain',color:'#333333',size:3,angle:0,radius:75,side:1,x:0,y:0};
+assert.doesNotThrow(()=>validate({...valid,texts:[t]}));
+assert.throws(()=>validate({...valid,texts:[{...t,radius:0}]}));
+assert.throws(()=>validate({...valid,texts:[{...t,font:'unknown'}]}));
+console.log('OK: no default blur and text validation');
