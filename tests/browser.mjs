@@ -43,7 +43,10 @@ try{
  await page.waitForFunction(()=>document.querySelectorAll('.design-row').length===3);
  assert.equal(await page.locator('#faceFill').inputValue(),'none');
  await page.locator('.design-row').last().locator('.remove').click();
- await page.locator('#textTools summary').click();
+ await page.locator('#showTextTools').click();
+ await page.locator('#removeText').click();
+ assert.equal(await page.locator('#textFont option[value="neucha"]').count(),1);
+ assert.equal(await page.locator('#textFont option[value="amatic"]').count(),1);
  const beforeText=await page.locator('#preview').evaluate(c=>c.toDataURL());
  await page.locator('#addText').click();
  await page.locator('#textValue').fill('Привет!');
