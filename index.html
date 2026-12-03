@@ -108,6 +108,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .open-project-button:hover{background:#e3f4f2}
 #sheetToggle{background:#fff8eb;border:1px solid #dac9a3;font-size:12px;padding:9px;margin:0 0 4px}
 .sheet-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px auto}.sheet-nav[hidden]{display:none}.sheet-nav button{width:44px;min-height:44px;padding:6px;font-size:20px}.sheet-nav span{white-space:nowrap;font-size:13px}
+#textTools{margin-top:14px;border:1px solid #d9e2e5;border-radius:9px;padding:10px}#textTools summary{cursor:pointer;font-weight:650}#textTools input:not([type=range]),#textTools select{width:100%;font:inherit;margin:4px 0 9px;padding:6px}#textTools button{margin:4px 0}#textTools label{margin:5px 0}#textTools [hidden]{display:none}#textTools .text-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style></head>
 <body><main class="wrap workspace">
 <header class="topbar"><div><h1>Конструктор значков</h1><p class="note small">Подготовка круглых значков к печати</p></div><div class="size-toolbar"><label for="size">Тип заготовки</label><select id="size">
@@ -153,7 +154,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </div>
 <p class="small note">Шаг стрелки — 0,2 мм; с Shift — 1 мм. Сетка и направляющие не печатаются.</p>
 <button id="reset" type="button">Вернуть рисунок в центр</button>
-</div></section>
+</div><details id="textTools"><summary>Текст на значке</summary><p class="small note">Добавь надпись и настрой её. Для перемещения выбери текст, затем перетащи его на макете. Чтобы двигать рисунок, выбери «Рисунок».</p><button id="addText" type="button">＋ Добавить текст</button><label for="textChoice">Что редактируем</label><select id="textChoice"><option value="-1">Рисунок</option></select><div id="textFields" hidden><label for="textValue">Надпись</label><input id="textValue" type="text" maxlength="160"><label for="textMode">Расположение</label><select id="textMode"><option value="line">Горизонтально</option><option value="arc">По дуге</option></select><label for="textFont">Шрифт</label><select id="textFont"><option value="plain">Простой</option><option value="round">Мягкий</option><option value="hand">Рукописный</option></select><div class="text-pair"><label>Цвет<input id="textColor" type="color"></label><label>Размер, мм<input id="textSize" type="number" min="1" max="15" step=".5"></label></div><label for="textAngle">Поворот / положение на дуге</label><input id="textAngle" type="range" min="-180" max="180" step="1"><div id="arcFields"><label for="textRadius">Изгиб дуги (меньше — сильнее)</label><input id="textRadius" type="range" min="15" max="200" step="1"><label for="textSide">Направление</label><select id="textSide"><option value="1">Верхняя дуга</option><option value="-1">Нижняя дуга</option></select></div><p class="small note" id="textWarning" aria-live="polite"></p><button id="removeText" type="button">Удалить надпись</button></div></details></section>
 <section class="panel paper-panel"><div class="paper-title"><h2>Лист А4</h2></div><div class="sheet-head">
 
 <button id="download" type="button" disabled>Скачать PDF А4</button></div>
@@ -166,7 +167,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 'use strict';
 const presets={plastic:{paper:33,face:33},m25:{paper:35,face:25},m37:{paper:48.5,face:37},m44:{paper:54,face:44},boss56:{paper:66,face:56},vektor75:{paper:86,face:75}};
 const el=id=>document.getElementById(id),cv=el('preview'),ctx=cv.getContext('2d');
-const state={type:'plastic',image:null,zoom:1,x:0,y:0,url:null,blur:true,grid:false,faceFill:"none",fillColor:"#d8e5e7",items:[],selected:null};
+const state={type:'plastic',image:null,zoom:1,x:0,y:0,url:null,blur:false,grid:false,faceFill:"none",fillColor:"#d8e5e7",items:[],selected:null};
 // Resource limits prevent a large imported project from exhausting browser memory.
 const MAX_IMAGES=60,MAX_IMAGE_BYTES=12*1024*1024,MAX_IMAGE_PIXELS=16e6,
  MAX_TOTAL_PIXELS=64e6,MAX_PROJECT_BYTES=80*1024*1024;
@@ -203,7 +204,7 @@ function selectDesign(id){
  Object.assign(state,{image:i.image,zoom:i.zoom,x:i.x,y:i.y,blur:i.blur,faceFill:i.faceFill,fillColor:i.fillColor,url:i.url});
  el('zoom').value=String(Math.round(i.zoom*100));el('zoomText').textContent=Math.round(i.zoom*100)+'%';
  el('faceFill').value=i.faceFill;el('fillColor').value=i.fillColor;el('fillColorRow').hidden=i.faceFill!=='color';el('copies').value=i.copies;updateSheetToggle();
- renderDesigns();draw();
+ selectedText=-1;syncText();renderDesigns();draw();
 }
 function renderDesigns(){
  el('designCount').textContent='Макетов: '+state.items.length+' из '+MAX_IMAGES+' (разных рисунков)';
@@ -229,13 +230,51 @@ function removeDesign(id){
  if(state.selected===id){
   state.selected=null;state.image=null;state.url=null;
   if(state.items.length)selectDesign(state.items[Math.min(idx,state.items.length-1)].id);
-  else{renderDesigns();draw()}
+  else{selectedText=-1;syncText();renderDesigns();draw()}
  }else{renderDesigns();updateSheet()}
  disposeDesign(item);
  updateSheetToggle();
 }
 const center=350,maxRadius=275;let pointer=null;
 const sheet=el('sheet'),sheetCtx=sheet.getContext('2d');
+const TEXT_FONTS={plain:'Arial, sans-serif',round:'Verdana, sans-serif',hand:'"Segoe Print", "Comic Sans MS", cursive'};
+let selectedText=-1;
+function textItem(){return active()?.texts?.[selectedText]||null}
+function syncText(){
+ const item=active(), list=item?.texts||[];if(selectedText>=list.length)selectedText=-1;
+ const choice=el('textChoice');choice.replaceChildren(new Option('Рисунок','-1'));
+ list.forEach((t,i)=>choice.add(new Option(t.value||'Надпись '+(i+1),String(i))));
+ choice.value=String(selectedText);el('addText').disabled=!item||list.length>=8;
+ const t=textItem();el('textFields').hidden=!t;if(!t)return;
+ for(const [id,k] of Object.entries({textValue:'value',textMode:'mode',textFont:'font',textColor:'color',textSize:'size',textAngle:'angle',textRadius:'radius',textSide:'side'}))el(id).value=String(t[k]);
+ el('arcFields').hidden=t.mode!=='arc';
+}
+el('addText').addEventListener('click',()=>{const i=active();if(!i)return;i.texts??=[];if(i.texts.length>=8)return;i.texts.push({value:'Моя надпись',mode:'line',font:'plain',color:'#333333',size:3,angle:0,radius:75,side:1,x:0,y:-.5});selectedText=i.texts.length-1;syncText();draw();el('textValue').focus();el('textValue').select()});
+el('textChoice').addEventListener('change',e=>{selectedText=Number(e.target.value);syncText();draw()});
+el('removeText').addEventListener('click',()=>{if(!textItem())return;active().texts.splice(selectedText,1);selectedText=-1;syncText();draw()});
+for(const [id,k] of Object.entries({textValue:'value',textMode:'mode',textFont:'font',textColor:'color',textSize:'size',textAngle:'angle',textRadius:'radius',textSide:'side'})){
+ el(id).addEventListener('input',e=>{const t=textItem();if(!t)return;let v=e.target.value;if(['size','angle','radius','side'].includes(k)){if(v==='')return;v=Number(v);if(!Number.isFinite(v))return;if(k==='size')v=Math.max(1,Math.min(15,v))}
+ t[k]=v;if(k==='value')el('textChoice').options[selectedText+1].textContent=v||'Надпись';if(k==='mode'){t.y=v==='arc'?0:-.5;el('arcFields').hidden=v!=='arc'}draw()});
+}
+function paintText(c,x,y,face,t,mm,safe,measureOnly=false){
+ const size=t.size*mm, angle=t.angle*Math.PI/180, ox=x+t.x*face,oy=y+t.y*face;
+ c.save();c.font=size+'px '+TEXT_FONTS[t.font];c.fillStyle=t.color;c.textAlign='center';c.textBaseline='middle';
+ let outside=false;
+ function glyph(str,gx,gy,a,w){if(!measureOnly){c.save();c.translate(gx,gy);c.rotate(a);c.fillText(str,0,0);c.restore()}for(const dx of [-w/2,w/2])for(const dy of [-size*.65,size*.65])if(Math.hypot(gx-x+dx*Math.cos(a)-dy*Math.sin(a),gy-y+dx*Math.sin(a)+dy*Math.cos(a))>safe)outside=true}
+ if(t.mode==='line')glyph(t.value,ox,oy,angle,c.measureText(t.value).width);
+ else{const radius=Math.max(1,face*t.radius/100),side=t.side,chars=Array.from(t.value),widths=chars.map(ch=>c.measureText(ch).width),total=widths.reduce((a,b)=>a+b,0);let pos=-total/2;
+ const apex=oy-side*face*.65, cy=apex+side*radius;
+ chars.forEach((ch,i)=>{const a=(pos+widths[i]/2)/radius;const gx=ox+radius*Math.sin(a),gy=cy-side*radius*Math.cos(a);const dx=gx-ox,dy=gy-oy;glyph(ch,ox+dx*Math.cos(angle)-dy*Math.sin(angle),oy+dx*Math.sin(angle)+dy*Math.cos(angle),side*a+angle,widths[i]);pos+=widths[i]});
+ if(total>Math.PI*2*radius)outside=true;
+ }
+ c.restore();return outside;
+}
+function validateTexts(texts){
+ if(texts===undefined)return;
+ if(!Array.isArray(texts)||texts.length>8)throw Error('Неверные надписи');
+ for(const t of texts){if(!t||typeof t.value!=='string'||t.value.length>160||!['line','arc'].includes(t.mode)||!Object.hasOwn(TEXT_FONTS,t.font)||typeof t.color!=='string'||!/^#[0-9a-f]{6}$/i.test(t.color)||![1,-1].includes(t.side))throw Error('Неверная надпись');
+ for(const [k,min,max] of [['size',1,15],['angle',-180,180],['radius',15,200],['x',-3,3],['y',-3,3]])if(!Number.isFinite(t[k])||t[k]<min||t[k]>max)throw Error('Неверное положение текста');}
+}
 function geometry(){const p=presets[state.type],factor=maxRadius/(p.paper/2);return {paper:maxRadius,face:p.face/2*factor,safe:Math.max(0,(p.face/2-2)*factor)}}
 function circle(r,fill,stroke,dash=[]){ctx.beginPath();ctx.arc(center,center,r,0,Math.PI*2);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2.5;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])}}
 function drawImageFit(image,r,scale,x,y){const base=Math.max((2*r)/image.naturalWidth,(2*r)/image.naturalHeight);const w=image.naturalWidth*base*scale,h=image.naturalHeight*base*scale;ctx.drawImage(image,center-w/2+x,center-h/2+y,w,h)}
@@ -281,6 +320,7 @@ function paintBadge(c,x,y,r,item,outline=false){
  c.fillStyle='#fff';c.fillRect(x-r,y-r,2*r,2*r);
  if(item?.image){
   function image(radius,scale,dx=0,dy=0,blur=0,soft=false){
+   if(soft&&!item.feathered)item.feathered=featherImage(item.image);
    const img=soft&&item.feathered?item.feathered:item.image;
    const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
    const fit=Math.max(2*radius/iw,2*radius/ih);
@@ -297,6 +337,7 @@ function paintBadge(c,x,y,r,item,outline=false){
   c.save();c.beginPath();c.arc(x,y,face,0,Math.PI*2);c.clip();
   const dx=item.x*r/maxRadius,dy=item.y*r/maxRadius;
   image(face,item.zoom,dx,dy,0,item.faceFill!=='none');
+  for(const t of item.texts||[])paintText(c,x,y,face,t,2*r/preset.paper,Math.max(0,face-4*r/preset.paper));
   c.restore();
 
  }
@@ -310,6 +351,7 @@ function draw(){
  else{circle(g.paper,'#fff','#364b56');circle(g.face,'#e5eded');ctx.fillStyle='#697d83';ctx.textAlign='center';ctx.font='20px system-ui';ctx.fillText('Ваш рисунок',center,center)}
  circle(g.paper,null,'#364b56');circle(g.face,null,'#188e91',[8,5]);circle(g.safe,null,'#d57b33',[3,6]);
  if(state.grid)drawGrid(g);
+ const t=textItem();if(t)el('textWarning').textContent=paintText(ctx,center,center,g.face,t,2*g.paper/presets[state.type].paper,g.safe,true)?'Часть текста выходит за безопасную зону.':'';
  updateSheet();
 }
 el('size').addEventListener('change',e=>{state.type=e.target.value;state.x=state.y=0;draw()});
@@ -320,7 +362,7 @@ el('fillColor').addEventListener('input',e=>{state.fillColor=e.target.value;draw
 el('grid').addEventListener('change',e=>{state.grid=e.target.checked;draw()});
 function nudge(direction,large=false){
  if(!state.image)return;
- const step=(large?1:.2)*maxRadius/(presets[state.type].paper/2);
+ const step=(large?1:.2)*maxRadius/(presets[state.type].paper/2);const t=textItem();if(t){const d=step/geometry().face;t.x=Math.max(-3,Math.min(3,t.x+(direction==='left'?-d:direction==='right'?d:0)));t.y=Math.max(-3,Math.min(3,t.y+(direction==='up'?-d:direction==='down'?d:0)));draw();return}
  if(direction==='left')state.x-=step;
  if(direction==='right')state.x+=step;
  if(direction==='up')state.y-=step;
@@ -347,8 +389,8 @@ el('file').addEventListener('change',async e=>{
    await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url});
    if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>MAX_IMAGE_PIXELS)throw Error('Слишком большое изображение (свыше 16 млн пикселей)');
    if(totalPixels(state.items)+img.naturalWidth*img.naturalHeight>MAX_TOTAL_PIXELS)throw Error('Превышен общий лимит памяти изображений');
-   const item={id:nextId++,name:file.name,image:img,url,zoom:1,x:0,y:0,blur:state.type!=='plastic',faceFill:state.type==='plastic'?"none":"blur",fillColor:"#d8e5e7",copies:1};
-   item.feathered=featherImage(img);state.items.push(item);lastId=item.id;added++;
+   const item={id:nextId++,name:file.name,image:img,url,zoom:1,x:0,y:0,blur:false,faceFill:"none",fillColor:"#d8e5e7",copies:1,texts:[]};
+   state.items.push(item);lastId=item.id;added++;
   }catch(err){img.removeAttribute('src');URL.revokeObjectURL(url);rejected++;reason=err.message}
  }
  e.target.value='';
@@ -357,8 +399,8 @@ el('file').addEventListener('change',async e=>{
  el('status').textContent='Добавлено рисунков: '+added+(rejected?'. Пропущено: '+rejected+'. Причина: '+reason:'')+'.';
 });
 function point(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}}
-cv.addEventListener('pointerdown',e=>{if(!state.image)return;const p=point(e);pointer={id:e.pointerId,x:p.x,y:p.y,oldX:state.x,oldY:state.y};cv.setPointerCapture(e.pointerId);cv.classList.add('dragging')});
-cv.addEventListener('pointermove',e=>{if(!pointer||e.pointerId!==pointer.id)return;const p=point(e);state.x=pointer.oldX+p.x-pointer.x;state.y=pointer.oldY+p.y-pointer.y;draw()});
+cv.addEventListener('pointerdown',e=>{if(!state.image)return;const p=point(e);const t=textItem();pointer={id:e.pointerId,x:p.x,y:p.y,oldX:t?t.x:state.x,oldY:t?t.y:state.y,text:t};cv.setPointerCapture(e.pointerId);cv.classList.add('dragging')});
+cv.addEventListener('pointermove',e=>{if(!pointer||e.pointerId!==pointer.id)return;const p=point(e);if(pointer.text){const face=geometry().face;pointer.text.x=Math.max(-3,Math.min(3,pointer.oldX+(p.x-pointer.x)/face));pointer.text.y=Math.max(-3,Math.min(3,pointer.oldY+(p.y-pointer.y)/face))}else{state.x=pointer.oldX+p.x-pointer.x;state.y=pointer.oldY+p.y-pointer.y}draw()});
 function end(e){if(pointer&&e.pointerId===pointer.id){pointer=null;cv.classList.remove('dragging')}}
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 function clampCopies(n){return Math.max(0,Math.min(200,Math.trunc(Number(n)||0)))}
@@ -439,6 +481,7 @@ function validateSavedItem(item){
   throw Error('Недопустимые настройки изображения');
  if(typeof item.blur!=='boolean'||!['none','blur','color'].includes(item.faceFill)||!/^#[0-9a-f]{6}$/i.test(item.fillColor))
   throw Error('Повреждены настройки фона');
+ validateTexts(item.texts);
 }
 async function saveProject(){
  saveActive();
@@ -451,7 +494,7 @@ async function saveProject(){
    const encoded=item.url.startsWith('data:image/')?item.url:
     await fetch(item.url).then(r=>{if(!r.ok)throw Error('Не удалось получить изображение');return r.blob()}).then(fileToDataURL);
    items.push({name:item.name,image:encoded,zoom:item.zoom,x:item.x,y:item.y,
-    blur:item.blur,faceFill:item.faceFill,fillColor:item.fillColor,copies:item.copies});
+    blur:item.blur,faceFill:item.faceFill,fillColor:item.fillColor,copies:item.copies,texts:item.texts||[]});
   }
   const project={format:PROJECT_FORMAT,version:PROJECT_VERSION,type:state.type,grid:state.grid,
    selected:state.items.findIndex(i=>i.id===state.selected),items};
@@ -488,7 +531,7 @@ async function openProject(file){
    if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>MAX_IMAGE_PIXELS||totalPixels(loaded)+image.naturalWidth*image.naturalHeight>MAX_TOTAL_PIXELS){image.removeAttribute('src');throw Error('Превышен лимит размера изображений')}
    loaded.push({id:nextId++,name:record.name,image,url:record.image,
     zoom:record.zoom,x:record.x,y:record.y,blur:record.faceFill==='blur'||(data.type!=='plastic'&&record.faceFill==='none'&&record.blur),faceFill:data.type!=='plastic'&&record.faceFill==='none'&&record.blur?'blur':record.faceFill,
-    fillColor:record.fillColor,copies:record.copies,feathered:featherImage(image)});
+    fillColor:record.fillColor,copies:record.copies,texts:record.texts||[]});
   }
   // Commit only after all files and settings have been validated and loaded.
   const previous=state.items;
@@ -541,5 +584,5 @@ async function downloadPdf(){
  finally{btn.disabled=false;btn.textContent='Скачать PDF А4'}
 }
 el('download').addEventListener('click',downloadPdf);
-updateSheetToggle();draw();
+updateSheetToggle();syncText();draw();
 </script></body></html>
