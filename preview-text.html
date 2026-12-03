@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><title>Конструктор значков — прототип</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><title>Конструктор значков — прототип</title>
 <style>
 :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#21333b;background:#f3f6f7}
 *{box-sizing:border-box}body{margin:0}.wrap{max-width:990px;margin:auto;padding:20px}
@@ -149,7 +149,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <p class="small note">Один файл проекта включает все картинки и настройки. Можно продолжить работу позже.</p>
 <p class="small note">Выбери рисунок из списка, чтобы редактировать его.</p><p class="status note" id="status" role="status">Загрузи один или несколько рисунков, чтобы начать.</p>
 </section>
-<section class="panel editor-panel"><h2>Редактор значка</h2><button id="showTextTools" type="button" aria-controls="textTools" aria-expanded="false">＋ Добавить / настроить текст</button><div class="editor-live"><div class="canvas-wrap"><canvas id="preview" width="700" height="700" aria-label="Предварительный просмотр круглого значка"></canvas></div><details id="textTools"><summary>Настройки текста</summary><p class="small note">Добавь надпись и настрой её. Для перемещения выбери текст, затем перетащи его на макете. Чтобы двигать рисунок, выбери «Рисунок».</p><button id="addText" type="button">＋ Добавить текст</button><label for="textChoice">Что редактируем</label><select id="textChoice"><option value="-1">Рисунок</option></select><div id="textFields" hidden><label for="textValue">Надпись</label><input id="textValue" type="text" maxlength="160"><label for="textMode">Расположение</label><select id="textMode"><option value="line">Горизонтально</option><option value="arc">По дуге</option></select><label for="textFont">Шрифт</label><select id="textFont"><option value="plain">Простой</option><option value="round">Мягкий</option><option value="hand">Рукописный</option></select><div class="text-pair"><label>Цвет<input id="textColor" type="color"></label><label>Размер, мм<input id="textSize" type="number" min="1" max="15" step=".5"></label></div><label for="textAngle">Поворот / положение на дуге</label><input id="textAngle" type="range" min="-180" max="180" step="1"><div id="arcFields"><label for="textRadius">Изгиб дуги (меньше — сильнее)</label><input id="textRadius" type="range" min="15" max="200" step="1"><label for="textSide">Направление</label><select id="textSide"><option value="1">Верхняя дуга</option><option value="-1">Нижняя дуга</option></select></div><p class="small note" id="textWarning" aria-live="polite"></p><button id="removeText" type="button">Удалить надпись</button></div></details></div>
+<section class="panel editor-panel"><h2>Редактор значка</h2><button id="showTextTools" type="button" aria-controls="textTools" aria-expanded="false">＋ Добавить / настроить текст</button><div class="editor-live"><div class="canvas-wrap"><canvas id="preview" width="700" height="700" aria-label="Предварительный просмотр круглого значка"></canvas></div><details id="textTools"><summary>Настройки текста</summary><p class="small note">Добавь надпись и настрой её. Для перемещения выбери текст, затем перетащи его на макете. Чтобы двигать рисунок, выбери «Рисунок».</p><button id="addText" type="button">＋ Добавить текст</button><label for="textChoice">Что редактируем</label><select id="textChoice"><option value="-1">Рисунок</option></select><div id="textFields" hidden><label for="textValue">Надпись</label><input id="textValue" type="text" maxlength="160"><label for="textMode">Расположение</label><select id="textMode"><option value="line">Горизонтально</option><option value="arc">По дуге</option></select><label for="textFont">Шрифт</label><select id="textFont"><option value="plain">Простой</option><option value="round">Мягкий</option><option value="hand">Рукописный</option><option value="neucha">Neucha</option><option value="amatic">Amatic SC</option></select><div class="text-pair"><label>Цвет<input id="textColor" type="color"></label><label>Размер, мм<input id="textSize" type="number" min="1" max="15" step=".5"></label></div><label for="textAngle">Поворот / положение на дуге</label><input id="textAngle" type="range" min="-180" max="180" step="1"><div id="arcFields"><label for="textRadius">Изгиб дуги (меньше — сильнее)</label><input id="textRadius" type="range" min="15" max="200" step="1"><label for="textSide">Направление</label><select id="textSide"><option value="1">Верхняя дуга</option><option value="-1">Нижняя дуга</option></select></div><p class="small note" id="textWarning" aria-live="polite"></p><button id="removeText" type="button">Удалить надпись</button></div></details></div>
 <div class="legend"><span style="--c:#364b56">Бумажный круг</span><span style="--c:#188e91">Лицевая часть</span><span style="--c:#d57b33">Безопасная зона</span></div>
 <p class="small note">Служебные линии нужны только для редактора. Размеры бумажных кругов проверены печатью и примеркой; изготовление на прессе ещё предстоит проверить.</p>
 <div class="editor-tools"><label for="zoom">Масштаб рисунка <output class="value" id="zoomText">100%</output></label><input id="zoom" type="range" min="50" max="300" step="5" value="100">
@@ -255,8 +255,26 @@ function removeDesign(id){
 }
 const center=350,maxRadius=275;let pointer=null;
 const sheet=el('sheet'),sheetCtx=sheet.getContext('2d');
-const TEXT_FONTS={plain:'Arial, sans-serif',round:'Verdana, sans-serif',hand:'"Segoe Print", "Comic Sans MS", cursive'};
+const TEXT_FONTS={plain:'Arial, sans-serif',round:'Verdana, sans-serif',hand:'"Segoe Print", "Comic Sans MS", cursive',neucha:'"Neucha", cursive',amatic:'"Amatic SC", cursive'};
 let selectedText=-1;
+const webFonts={neucha:'Neucha',amatic:'Amatic SC'};
+const fontLoads=new Map();
+function ensureFont(key){
+ if(!Object.hasOwn(webFonts,key))return Promise.resolve();
+ if(!fontLoads.has(key)){
+  const name=webFonts[key];
+  const promise=new Promise((resolve,reject)=>{
+   const link=document.createElement('link');link.rel='stylesheet';link.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(name).replace(/%20/g,'+')+'&display=swap';
+   link.onload=()=>document.fonts.load('20px "'+name+'"','Привет Ёжик ABC').then(faces=>{if(!faces.length)throw Error('Шрифт недоступен');resolve()}).catch(reject);
+   link.onerror=()=>reject(Error('Не удалось загрузить '+name));document.head.append(link);
+  });
+  fontLoads.set(key,promise);
+  promise.then(()=>draw()).catch(()=>{el('status').textContent='Не удалось загрузить '+name+'. Проверь интернет.';});
+ }
+ return fontLoads.get(key);
+}
+async function ensureProjectFonts(){await Promise.all([...new Set(state.items.flatMap(i=>(i.texts||[]).map(t=>t.font)))].map(ensureFont))}
+
 el('showTextTools').addEventListener('click',()=>{const panel=el('textTools');panel.open=!panel.open;if(panel.open&&active()&&!(active().texts||[]).length)el('addText').click()});
 el('textTools').addEventListener('toggle',()=>{const open=el('textTools').open;el('showTextTools').setAttribute('aria-expanded',String(open));el('showTextTools').textContent=open?'Скрыть настройки текста':'＋ Добавить / настроить текст';if(!open){selectedText=-1;syncText()}});
 function textItem(){return active()?.texts?.[selectedText]||null}
@@ -274,7 +292,7 @@ el('textChoice').addEventListener('change',e=>{selectedText=Number(e.target.valu
 el('removeText').addEventListener('click',()=>{if(!textItem())return;active().texts.splice(selectedText,1);selectedText=-1;syncText();draw()});
 for(const [id,k] of Object.entries({textValue:'value',textMode:'mode',textFont:'font',textColor:'color',textSize:'size',textAngle:'angle',textRadius:'radius',textSide:'side'})){
  el(id).addEventListener('input',e=>{const t=textItem();if(!t)return;let v=e.target.value;if(['size','angle','radius','side'].includes(k)){if(v==='')return;v=Number(v);if(!Number.isFinite(v))return;if(k==='size')v=Math.max(1,Math.min(15,v))}
- t[k]=v;if(k==='value')el('textChoice').options[selectedText+1].textContent=v||'Надпись';if(k==='mode'){t.y=v==='arc'?0:-.5;el('arcFields').hidden=v!=='arc'}draw()});
+ t[k]=v;if(k==='font')ensureFont(v).catch(()=>{});if(k==='value')el('textChoice').options[selectedText+1].textContent=v||'Надпись';if(k==='mode'){t.y=v==='arc'?0:-.5;el('arcFields').hidden=v!=='arc'}draw()});
 }
 function paintText(c,x,y,face,t,mm,safe,measureOnly=false){
  const size=t.size*mm, angle=t.angle*Math.PI/180, ox=x+t.x*face,oy=y+t.y*face;
@@ -557,7 +575,7 @@ async function openProject(file){
   const previous=state.items;
   state.items=loaded;committed=true;state.selected=null;state.image=null;state.url=null;
   state.type=data.type;state.grid=data.grid;el('size').value=data.type;el('grid').checked=data.grid;
-  selectDesign(loaded[data.selected].id);
+  selectDesign(loaded[data.selected].id);ensureProjectFonts().catch(()=>{});
   for(const item of previous)disposeDesign(item);
   status.textContent='Проект открыт: '+loaded.length+' макетов. Можно продолжить работу.';
  }catch(e){if(!committed)for(const item of loaded)disposeDesign(item);status.textContent='Не удалось открыть проект: '+e.message}
@@ -589,6 +607,7 @@ async function downloadPdf(){
  if(!copies())return;saveActive();const btn=el('download');btn.disabled=true;btn.textContent='Создаём PDF…';
  const jpegPages=[];
  try{
+  await ensureProjectFonts();
   const p=plan();if(p.pages>15)throw Error('Слишком много листов для пробного экспорта (максимум 15).');
   for(let page=0;page<p.pages;page++){
     const tmp=document.createElement('canvas');tmp.width=Math.round(210/25.4*180);tmp.height=Math.round(297/25.4*180);
