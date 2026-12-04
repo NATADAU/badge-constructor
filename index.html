@@ -189,7 +189,7 @@ const el=id=>document.getElementById(id),cv=el('preview'),ctx=cv.getContext('2d'
 const state={type:'plastic',image:null,zoom:1,x:0,y:0,url:null,blur:false,grid:false,faceFill:"none",fillColor:"#d8e5e7",items:[],selected:null};
 // Resource limits prevent a large imported project from exhausting browser memory.
 const MAX_IMAGES=60,MAX_IMAGE_BYTES=12*1024*1024,MAX_IMAGE_PIXELS=16e6,
- MAX_TOTAL_PIXELS=64e6,MAX_PROJECT_BYTES=80*1024*1024;
+ MAX_TOTAL_PIXELS=64e6,MAX_PROJECT_BYTES=160*1024*1024;
 const IMAGE_MIME=['image/png','image/jpeg','image/webp'];
 function imageSignature(bytes){
  const b=bytes;
@@ -543,10 +543,11 @@ async function saveProject(){
   const project={format:PROJECT_FORMAT,version:PROJECT_VERSION,type:state.type,grid:state.grid,
    selected:state.items.findIndex(i=>i.id===state.selected),items};
   const blob=new Blob([JSON.stringify(project)],{type:'application/json'});
+  if(blob.size>MAX_PROJECT_BYTES)throw Error('Проект занимает '+(blob.size/1024/1024).toFixed(1)+' МБ, предел '+MAX_PROJECT_BYTES/1024/1024+' МБ. Удали лишние макеты и сохрани проект частями.');
   const url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download='znachki-proekt.json';document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);
-  el('status').textContent='Проект сохранён одним файлом вместе с изображениями.';
+  el('status').textContent='Проект сохранён вместе с изображениями: '+(blob.size/1024/1024).toFixed(1)+' МБ из '+MAX_PROJECT_BYTES/1024/1024+' МБ.';
  }catch(e){el('status').textContent='Не удалось сохранить проект: '+e.message}
  finally{button.disabled=false;button.textContent='Сохранить проект'}
 }
@@ -556,7 +557,7 @@ async function openProject(file){
  const loaded=[];let committed=false;
  if(state.items.length&&!window.confirm('Открытие проекта заменит текущие макеты. Если они нужны, сначала сохрани проект. Продолжить?')){input.value='';return}
  try{
-  if(file.size>MAX_PROJECT_BYTES)throw Error('Файл проекта слишком большой (более 80 МБ)');
+  if(file.size>MAX_PROJECT_BYTES)throw Error('Файл проекта слишком большой (более '+MAX_PROJECT_BYTES/1024/1024+' МБ)');
   const data=JSON.parse(await file.text());
   if(data?.format!==PROJECT_FORMAT||data.version!==PROJECT_VERSION)throw Error('Неизвестный формат или версия проекта');
   if(!Object.hasOwn(presets,data.type)||!Array.isArray(data.items)||data.items.length>MAX_IMAGES||!data.items.length)
